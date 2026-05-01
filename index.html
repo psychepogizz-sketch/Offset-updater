@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offset Updater Web</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+body{
+  margin:0;
+  font-family:Inter;
+  background: radial-gradient(circle at top,#0f172a,#05060f);
+  color:white;
+}
+
+.header{
+  text-align:center;
+  padding:18px;
+  font-size:22px;
+  font-weight:800;
+  background: linear-gradient(90deg,#00ffcc,#4da3ff);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+.container{
+  max-width:600px;
+  margin:auto;
+  padding:15px;
+}
+
+.card{
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(12px);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px;
+  padding:15px;
+  margin-bottom:12px;
+}
+
+label{
+  font-size:13px;
+  color:#9db4ff;
+}
+
+input{
+  width:100%;
+  margin-top:8px;
+  padding:12px;
+  border-radius:10px;
+  border:1px dashed #4455aa;
+  background:#0b1020;
+  color:white;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.run{
+  background: linear-gradient(90deg,#00ffcc,#00cc88);
+  color:#000;
+}
+
+.download{
+  background: linear-gradient(90deg,#4da3ff,#0055ff);
+  color:white;
+  display:none;
+}
+
+.status{
+  text-align:center;
+  margin:12px 0;
+  color:#7dffb2;
+  font-size:13px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:10px;
+  font-size:12px;
+}
+
+th,td{
+  border:1px solid #222;
+  padding:8px;
+  text-align:center;
+}
+
+th{
+  background:#111827;
+}
+
+.old{color:#ff6b6b;}
+.new{color:#6bff9e;}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">⚡ OFFSET UPDATER GITHUB EDITION</div>
+
+<div class="container">
+
+  <div class="card">
+    <label>OLD JSON</label>
+    <input type="file" id="oldFile">
+  </div>
+
+  <div class="card">
+    <label>NEW JSON</label>
+    <input type="file" id="newFile">
+  </div>
+
+  <div class="card">
+    <label>LUA / TEXT FILE</label>
+    <input type="file" id="luaFile">
+  </div>
+
+  <button class="run" onclick="runUpdate()">RUN UPDATE</button>
+  <button class="download" id="dlBtn" onclick="downloadFile()">DOWNLOAD RESULT</button>
+
+  <div class="status" id="status">Waiting for files...</div>
+
+  <div id="table"></div>
+
+</div>
+
+<script>
+
+let oldD={}, newD={}, luaText="", result="";
+
+function read(file,cb){
+  let r=new FileReader();
+  r.onload=()=>cb(r.result);
+  r.readAsText(file);
+}
+
+document.getElementById("oldFile").onchange=e=>{
+  read(e.target.files[0],d=>{
+    try{oldD=JSON.parse(d);}catch{oldD={};}
+  });
+};
+
+document.getElementById("newFile").onchange=e=>{
+  read(e.target.files[0],d=>{
+    try{newD=JSON.parse(d);}catch{newD={};}
+  });
+};
+
+document.getElementById("luaFile").onchange=e=>{
+  read(e.target.files[0],d=>luaText=d);
+};
+
+function runUpdate(){
+
+  if(!luaText){
+    document.getElementById("status").innerText="❌ Missing file";
+    return;
+  }
+
+  result = luaText;
+
+  let changes = [];
+
+  for(let key in oldD){
+
+    let oldVal = oldD[key];
+    let newVal = newD[key];
+
+    if(!oldVal || !newVal || oldVal === newVal) continue;
+
+    result = result.split(oldVal).join(newVal);
+
+    changes.push({key, oldVal, newVal});
+  }
+
+  document.getElementById("table").innerHTML = `
+  <table>
+    <tr>
+      <th>KEY</th>
+      <th>OLD</th>
+      <th>NEW</th>
+    </tr>
+    ${changes.map(c=>`
+      <tr>
+        <td>${c.key}</td>
+        <td class="old">${c.oldVal}</td>
+        <td class="new">${c.newVal}</td>
+      </tr>
+    `).join("")}
+  </table>`;
+
+  document.getElementById("status").innerText =
+    "✅ Updated: " + changes.length + " offsets";
+
+  document.getElementById("dlBtn").style.display="block";
+}
+
+function downloadFile(){
+
+  const blob = new Blob([result],{type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="updated.lua";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+
+  document.getElementById("status").innerText="📦 Downloaded";
+}
+
+</script>
+
+</body>
+</html>
